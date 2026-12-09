@@ -1,0 +1,418 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Hardened Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerifiedEmail() && request.auth.token.email == 'j0381221@gmail.com';
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function parentUserExists(uid) {
+      return exists(/databases/$(database)/documents/users/$(uid));
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptionalBool(data, key) {
+      return !(key in data) || data[key] is bool;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data, uid) {
+      return data.keys().hasAll([
+          'uid', 'fullName', 'email', 'nationality', 'targetRegion',
+          'primarySector', 'experienceYears', 'relocationFormCompleted',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'fullName', 'email', 'nationality', 'targetRegion',
+          'primarySector', 'experienceYears', 'phone', 'passportNumber',
+          'passportExpiry', 'nationalIdNumber', 'educationLevel', 'languages',
+          'skillsSummary', 'emergencyContactName', 'emergencyContactPhone',
+          'relocationFormCompleted', 'onboardingCompleted', 'hasPassport',
+          'passportFeeStatus', 'passportFeeAmount', 'passportFeeRef',
+          'passportFeePaidDate', 'fluencyLanguage', 'fluencyScore', 'fluencyLevel',
+          'voiceAudioDurationSec', 'voiceAudioSizeLabel', 'voiceStatementSummary',
+          'voiceRecordedAt', 'voiceReviewStatus', 'photoUrl', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == uid && (data.uid == request.auth.uid || isAdmin())
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.nationality is string && data.nationality.size() >= 2 && data.nationality.size() <= 80
+        && data.targetRegion is string && data.targetRegion in ['Canada', 'Europe', 'Gulf', 'All']
+        && data.primarySector is string && data.primarySector.size() >= 2 && data.primarySector.size() <= 80
+        && data.experienceYears is number && data.experienceYears >= 0 && data.experienceYears <= 60
+        && data.relocationFormCompleted is bool
+        && isOptionalBool(data, 'onboardingCompleted')
+        && isOptionalBool(data, 'hasPassport')
+        && (!('passportFeeStatus' in data) || (data.passportFeeStatus is string && data.passportFeeStatus in ['Not Needed', 'Pending', 'Paid']))
+        && (!('passportFeeAmount' in data) || (data.passportFeeAmount is number && data.passportFeeAmount >= 0 && data.passportFeeAmount <= 500000))
+        && isOptionalString(data, 'passportFeeRef', 80)
+        && isOptionalString(data, 'passportFeePaidDate', 32)
+        && isOptionalString(data, 'fluencyLanguage', 40)
+        && (!('fluencyScore' in data) || (data.fluencyScore is number && data.fluencyScore >= 0 && data.fluencyScore <= 100))
+        && isOptionalString(data, 'fluencyLevel', 40)
+        && (!('voiceAudioDurationSec' in data) || (data.voiceAudioDurationSec is number && data.voiceAudioDurationSec >= 0 && data.voiceAudioDurationSec <= 600))
+        && isOptionalString(data, 'voiceAudioSizeLabel', 64)
+        && isOptionalString(data, 'voiceStatementSummary', 400)
+        && isOptionalString(data, 'voiceRecordedAt', 40)
+        && (!('voiceReviewStatus' in data) || (data.voiceReviewStatus is string && data.voiceReviewStatus in ['Not Submitted', 'Submitted', 'Approved', 'Retake Requested']))
+        && isOptionalString(data, 'phone', 40)
+        && isOptionalString(data, 'passportNumber', 40)
+        && isOptionalString(data, 'passportExpiry', 20)
+        && isOptionalString(data, 'nationalIdNumber', 40)
+        && isOptionalString(data, 'educationLevel', 80)
+        && isOptionalString(data, 'languages', 160)
+        && isOptionalString(data, 'skillsSummary', 600)
+        && isOptionalString(data, 'emergencyContactName', 120)
+        && isOptionalString(data, 'emergencyContactPhone', 40)
+        && isOptionalString(data, 'photoUrl', 500)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVaultDocument(data, uid) {
+      return data.keys().hasAll(['ownerId', 'docType', 'title', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'docType', 'title', 'status', 'referenceNumber',
+          'issueDate', 'expiryDate', 'fileName', 'fileSizeLabel',
+          'backFileName', 'backFileSizeLabel', 'imageDimensions', 'imageFingerprint',
+          'officerNote', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == uid && (data.ownerId == request.auth.uid || isAdmin())
+        && data.docType is string && data.docType in [
+          'International Passport', 'National ID', 'Birth Certificate',
+          'Police Clearance', 'Medical Fitness Report',
+          'Trade / Skill Certificate', 'CV / Resume', 'Employment Reference'
+        ]
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 120
+        && data.status is string && data.status in [
+          'Missing', 'Uploaded', 'Under Review', 'Verified', 'Action Required'
+        ]
+        && isOptionalString(data, 'referenceNumber', 64)
+        && isOptionalString(data, 'issueDate', 20)
+        && isOptionalString(data, 'expiryDate', 20)
+        && isOptionalString(data, 'fileName', 160)
+        && isOptionalString(data, 'fileSizeLabel', 32)
+        && isOptionalString(data, 'backFileName', 160)
+        && isOptionalString(data, 'backFileSizeLabel', 32)
+        && isOptionalString(data, 'imageDimensions', 40)
+        && isOptionalString(data, 'imageFingerprint', 80)
+        && isOptionalString(data, 'officerNote', 300)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidJobApplication(data, uid) {
+      return data.keys().hasAll([
+          'ownerId', 'jobId', 'jobTitle', 'employer', 'country', 'city',
+          'sector', 'salaryLabel', 'caseNumber', 'stage', 'progressPercent',
+          'visaSteps', 'activityLog', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'jobId', 'jobTitle', 'employer', 'country', 'city',
+          'sector', 'salaryLabel', 'sponsorshipType', 'caseNumber', 'stage',
+          'progressPercent', 'nextActionLabel', 'officerSummary',
+          'visaSteps', 'activityLog', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == uid && (data.ownerId == request.auth.uid || isAdmin())
+        && isValidId(data.jobId) && data.jobId.size() <= 64
+        && data.jobTitle is string && data.jobTitle.size() >= 2 && data.jobTitle.size() <= 120
+        && data.employer is string && data.employer.size() >= 2 && data.employer.size() <= 120
+        && data.country is string && data.country.size() >= 2 && data.country.size() <= 64
+        && data.city is string && data.city.size() >= 2 && data.city.size() <= 64
+        && data.sector is string && data.sector.size() >= 2 && data.sector.size() <= 80
+        && data.salaryLabel is string && data.salaryLabel.size() >= 2 && data.salaryLabel.size() <= 64
+        && isOptionalString(data, 'sponsorshipType', 80)
+        && data.caseNumber is string && data.caseNumber.size() >= 3 && data.caseNumber.size() <= 40
+        && data.stage is string && data.stage in [
+          'Submitted', 'Document Screening', 'Employer Shortlisted',
+          'Job Offer Signed', 'Visa & Permit Filing', 'Flight Scheduled',
+          'Arrived & Settled'
+        ]
+        && data.progressPercent is number && data.progressPercent >= 0 && data.progressPercent <= 100
+        && isOptionalString(data, 'nextActionLabel', 160)
+        && isOptionalString(data, 'officerSummary', 400)
+        && data.visaSteps is list && data.visaSteps.size() >= 5 && data.visaSteps.size() <= 8 && data.visaSteps[0] is map
+        && data.activityLog is list && data.activityLog.size() >= 1 && data.activityLog.size() <= 25 && data.activityLog[0] is map
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFeeItem(data, uid) {
+      return data.keys().hasAll([
+          'ownerId', 'applicationId', 'stepNumber', 'stepLabel', 'feeLabel',
+          'category', 'amount', 'currency', 'payer', 'status',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'applicationId', 'stepNumber', 'stepLabel', 'feeLabel',
+          'category', 'amount', 'currency', 'payer', 'status',
+          'paymentReference', 'paidDate', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == uid && (data.ownerId == request.auth.uid || isAdmin())
+        && isValidId(data.applicationId)
+        && data.stepNumber is number && data.stepNumber >= 1 && data.stepNumber <= 8
+        && data.stepLabel is string && data.stepLabel.size() >= 2 && data.stepLabel.size() <= 100
+        && data.feeLabel is string && data.feeLabel.size() >= 2 && data.feeLabel.size() <= 120
+        && data.category is string && data.category in [
+          'Application & Dossier', 'Document Attestation', 'Medical Examination',
+          'Work Permit / LMIA', 'Embassy Visa & Biometrics',
+          'Flight & Relocation', 'Settlement & Permit'
+        ]
+        && data.amount is number && data.amount >= 0 && data.amount <= 5000000
+        && data.currency is string && data.currency in ['USD', 'CAD', 'EUR', 'KES']
+        && data.payer is string && data.payer in ['Applicant', 'Employer Covered']
+        && data.status is string && data.status in ['Pending', 'Paid', 'Waived']
+        && isOptionalString(data, 'paymentReference', 80)
+        && isOptionalString(data, 'paidDate', 32)
+        && isOptionalString(data, 'notes', 240)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFlightBooking(data, uid) {
+      return data.keys().hasAll([
+          'ownerId', 'applicationId', 'airline', 'flightNumber',
+          'originAirport', 'destinationAirport', 'departureDate', 'arrivalDate',
+          'bookingRef', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'applicationId', 'airline', 'flightNumber',
+          'originAirport', 'destinationAirport', 'departureDate', 'arrivalDate',
+          'bookingRef', 'status', 'baggageAllowance', 'transitCity',
+          'terminalNotes', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == uid && (data.ownerId == request.auth.uid || isAdmin())
+        && isValidId(data.applicationId)
+        && data.airline is string && data.airline.size() >= 2 && data.airline.size() <= 80
+        && data.flightNumber is string && data.flightNumber.size() >= 2 && data.flightNumber.size() <= 24
+        && data.originAirport is string && data.originAirport.size() >= 2 && data.originAirport.size() <= 80
+        && data.destinationAirport is string && data.destinationAirport.size() >= 2 && data.destinationAirport.size() <= 80
+        && data.departureDate is string && data.departureDate.size() >= 4 && data.departureDate.size() <= 40
+        && data.arrivalDate is string && data.arrivalDate.size() >= 4 && data.arrivalDate.size() <= 40
+        && data.bookingRef is string && data.bookingRef.size() >= 3 && data.bookingRef.size() <= 32
+        && data.status is string && data.status in [
+          'Not Scheduled', 'Reserved', 'Ticket Issued', 'Checked In', 'Completed'
+        ]
+        && isOptionalString(data, 'baggageAllowance', 64)
+        && isOptionalString(data, 'transitCity', 80)
+        && isOptionalString(data, 'terminalNotes', 240)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /users/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(uid) && isVerifiedEmail() && isOwner(uid)
+        && isValidUserProfile(incoming(), uid)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(uid) && isVerifiedEmail() && (isOwner(uid) || isAdmin())
+        && isValidUserProfile(incoming(), uid)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && !('passportFeeStatus' in existing() && existing().passportFeeStatus == 'Paid' && incoming().passportFeeStatus != 'Paid')
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'fullName', 'email', 'nationality', 'targetRegion', 'primarySector',
+          'experienceYears', 'phone', 'passportNumber', 'passportExpiry',
+          'nationalIdNumber', 'educationLevel', 'languages', 'skillsSummary',
+          'emergencyContactName', 'emergencyContactPhone',
+          'relocationFormCompleted', 'onboardingCompleted', 'hasPassport',
+          'passportFeeStatus', 'passportFeeAmount', 'passportFeeRef',
+          'passportFeePaidDate', 'fluencyLanguage', 'fluencyScore', 'fluencyLevel',
+          'voiceAudioDurationSec', 'voiceAudioSizeLabel', 'voiceStatementSummary',
+          'voiceRecordedAt', 'voiceReviewStatus', 'photoUrl', 'updatedAt'
+        ]);
+      allow delete: if false;
+
+      match /documents/{docId} {
+        allow get: if isValidId(uid) && isValidId(docId) && (isOwner(uid) || isAdmin());
+        allow list: if (isOwner(uid) && resource.data.ownerId == request.auth.uid) || isAdmin();
+        allow create: if isValidId(uid) && isValidId(docId) && isVerifiedEmail() && isOwner(uid)
+          && isValidVaultDocument(incoming(), uid)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(uid);
+        allow update: if isValidId(uid) && isValidId(docId) && isVerifiedEmail() && (isOwner(uid) || isAdmin())
+          && isValidVaultDocument(incoming(), uid)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'status', 'referenceNumber', 'issueDate', 'expiryDate',
+              'fileName', 'fileSizeLabel', 'backFileName', 'backFileSizeLabel',
+              'imageDimensions', 'imageFingerprint', 'updatedAt'
+            ]) ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'officerNote', 'updatedAt'
+            ])
+          );
+        allow delete: if isValidId(uid) && isValidId(docId) && isVerifiedEmail() && (isOwner(uid) || isAdmin());
+      }
+
+      match /applications/{appId} {
+        allow get: if isValidId(uid) && isValidId(appId) && (isOwner(uid) || isAdmin());
+        allow list: if (isOwner(uid) && resource.data.ownerId == request.auth.uid) || isAdmin();
+        allow create: if isValidId(uid) && isValidId(appId) && isVerifiedEmail() && isOwner(uid)
+          && isValidJobApplication(incoming(), uid)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(uid);
+        allow update: if isValidId(uid) && isValidId(appId) && isVerifiedEmail() && (isOwner(uid) || isAdmin())
+          && isValidJobApplication(incoming(), uid)
+          && existing().stage != 'Arrived & Settled'
+          && incoming().ownerId == existing().ownerId
+          && incoming().jobId == existing().jobId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'stage', 'progressPercent', 'nextActionLabel', 'officerSummary',
+              'visaSteps', 'activityLog', 'updatedAt'
+            ]) ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'progressPercent', 'nextActionLabel', 'visaSteps', 'activityLog', 'updatedAt'
+            ])
+          );
+        allow delete: if isValidId(uid) && isValidId(appId) && isVerifiedEmail() && (isOwner(uid) || isAdmin());
+      }
+
+      match /fees/{feeId} {
+        allow get: if isValidId(uid) && isValidId(feeId) && (isOwner(uid) || isAdmin());
+        allow list: if (isOwner(uid) && resource.data.ownerId == request.auth.uid) || isAdmin();
+        allow create: if isValidId(uid) && isValidId(feeId) && isVerifiedEmail() && isOwner(uid)
+          && isValidFeeItem(incoming(), uid)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(uid);
+        allow update: if isValidId(uid) && isValidId(feeId) && isVerifiedEmail() && (isOwner(uid) || isAdmin())
+          && isValidFeeItem(incoming(), uid)
+          && existing().status == 'Pending'
+          && incoming().ownerId == existing().ownerId
+          && incoming().applicationId == existing().applicationId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'paymentReference', 'paidDate', 'notes', 'updatedAt'
+            ])
+          );
+        allow delete: if isValidId(uid) && isValidId(feeId) && isVerifiedEmail() && (isOwner(uid) || isAdmin());
+      }
+
+      match /flights/{flightId} {
+        allow get: if isValidId(uid) && isValidId(flightId) && (isOwner(uid) || isAdmin());
+        allow list: if (isOwner(uid) && resource.data.ownerId == request.auth.uid) || isAdmin();
+        allow create: if isValidId(uid) && isValidId(flightId) && isVerifiedEmail() && isOwner(uid)
+          && isValidFlightBooking(incoming(), uid)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(uid);
+        allow update: if isValidId(uid) && isValidId(flightId) && isVerifiedEmail() && (isOwner(uid) || isAdmin())
+          && isValidFlightBooking(incoming(), uid)
+          && existing().status != 'Completed'
+          && incoming().ownerId == existing().ownerId
+          && incoming().applicationId == existing().applicationId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'airline', 'flightNumber', 'originAirport', 'destinationAirport',
+              'departureDate', 'arrivalDate', 'bookingRef', 'status',
+              'baggageAllowance', 'transitCity', 'terminalNotes', 'updatedAt'
+            ])
+          );
+        allow delete: if isValidId(uid) && isValidId(flightId) && isVerifiedEmail() && (isOwner(uid) || isAdmin());
+      }
+    }
+
+    function isValidJobListing(data, jobId) {
+      return data.keys().hasAll([
+          'id', 'title', 'employer', 'region', 'country', 'city', 'sector',
+          'salaryMin', 'salaryMax', 'currency', 'salaryLabel', 'status',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'title', 'employer', 'region', 'country', 'city', 'sector',
+          'salaryMin', 'salaryMax', 'currency', 'salaryLabel', 'sponsorshipType',
+          'processingWindow', 'minExperienceYears', 'languageRequirement',
+          'housingIncluded', 'flightCovered', 'requiredDocs', 'dutiesSummary',
+          'openingsCount', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id) && data.id == jobId && data.id.size() <= 64
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 120
+        && data.employer is string && data.employer.size() >= 2 && data.employer.size() <= 120
+        && data.region is string && data.region in ['Canada', 'Europe', 'Gulf']
+        && data.country is string && data.country.size() >= 2 && data.country.size() <= 64
+        && data.city is string && data.city.size() >= 2 && data.city.size() <= 64
+        && data.sector is string && data.sector.size() >= 2 && data.sector.size() <= 80
+        && data.salaryMin is number && data.salaryMin >= 0 && data.salaryMin <= 1000000
+        && data.salaryMax is number && data.salaryMax >= data.salaryMin && data.salaryMax <= 1000000
+        && data.currency is string && data.currency in ['USD', 'CAD', 'EUR', 'KES']
+        && data.salaryLabel is string && data.salaryLabel.size() >= 2 && data.salaryLabel.size() <= 64
+        && isOptionalString(data, 'sponsorshipType', 80)
+        && isOptionalString(data, 'processingWindow', 40)
+        && (!('minExperienceYears' in data) || (data.minExperienceYears is number && data.minExperienceYears >= 0 && data.minExperienceYears <= 60))
+        && isOptionalString(data, 'languageRequirement', 80)
+        && isOptionalBool(data, 'housingIncluded')
+        && isOptionalBool(data, 'flightCovered')
+        && (!('requiredDocs' in data) || (data.requiredDocs is list && data.requiredDocs.size() <= 12))
+        && isOptionalString(data, 'dutiesSummary', 600)
+        && (!('openingsCount' in data) || (data.openingsCount is number && data.openingsCount >= 0 && data.openingsCount <= 5000))
+        && data.status is string && data.status in ['Active', 'Hidden']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /jobs/{jobId} {
+      allow get: if isValidId(jobId) && isSignedIn();
+      allow list: if isSignedIn() && (resource.data.status == 'Active' || resource.data.status == 'Hidden');
+      allow create: if isValidId(jobId) && isAdmin()
+        && isValidJobListing(incoming(), jobId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(jobId) && isAdmin()
+        && isValidJobListing(incoming(), jobId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(jobId) && isAdmin();
+    }
+  }
+}

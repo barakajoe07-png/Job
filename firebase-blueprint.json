@@ -1,0 +1,640 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Applicant personal profile and unified overseas relocation application dossier.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128,
+          "description": "Authenticated user UID."
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Applicant full legal name."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160,
+          "description": "Applicant verified email address."
+        },
+        "nationality": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Applicant country of citizenship."
+        },
+        "targetRegion": {
+          "type": "string",
+          "enum": ["Canada", "Europe", "Gulf", "All"],
+          "maxLength": 32,
+          "description": "Preferred destination region."
+        },
+        "primarySector": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Primary work sector."
+        },
+        "experienceYears": {
+          "type": "number",
+          "description": "Years of relevant work experience."
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Contact telephone number."
+        },
+        "passportNumber": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "International passport number."
+        },
+        "passportExpiry": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Passport expiration date (YYYY-MM-DD)."
+        },
+        "nationalIdNumber": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "National ID reference number."
+        },
+        "educationLevel": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Highest education or trade credential."
+        },
+        "languages": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Spoken languages and proficiency."
+        },
+        "skillsSummary": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "Summary of trade, hospitality, or care skills."
+        },
+        "emergencyContactName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Emergency contact full name."
+        },
+        "emergencyContactPhone": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Emergency contact phone number."
+        },
+        "relocationFormCompleted": {
+          "type": "boolean",
+          "description": "Whether the unified relocation dossier is completed."
+        },
+        "onboardingCompleted": {
+          "type": "boolean",
+          "description": "Whether the initial sign-in passport onboarding step was completed."
+        },
+        "hasPassport": {
+          "type": "boolean",
+          "description": "Whether the applicant currently holds a valid international passport."
+        },
+        "passportFeeStatus": {
+          "type": "string",
+          "enum": ["Not Needed", "Pending", "Paid"],
+          "maxLength": 24,
+          "description": "Status of the Kenyan Shillings passport processing assistance fee."
+        },
+        "passportFeeAmount": {
+          "type": "number",
+          "description": "Passport processing fee in KES (e.g., 12500)."
+        },
+        "passportFeeRef": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "M-Pesa or digital payment reference for passport processing."
+        },
+        "passportFeePaidDate": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Date passport processing fee was paid."
+        },
+        "fluencyLanguage": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Language tested in the oral/written fluency assessment."
+        },
+        "fluencyScore": {
+          "type": "number",
+          "description": "Fluency test score percentage (0-100)."
+        },
+        "fluencyLevel": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Computed fluency band (e.g., Fluent, Conversational, Basic)."
+        },
+        "voiceAudioDurationSec": {
+          "type": "number",
+          "description": "Duration in seconds of recorded job motivation audio."
+        },
+        "voiceAudioSizeLabel": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Audio recording file size and codec summary."
+        },
+        "voiceStatementSummary": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Applicant summary of spoken motivation statement."
+        },
+        "voiceRecordedAt": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Timestamp when the audio fluency statement was recorded."
+        },
+        "voiceReviewStatus": {
+          "type": "string",
+          "enum": ["Not Submitted", "Submitted", "Approved", "Retake Requested"],
+          "maxLength": 32,
+          "description": "Admin review status for applicant voice & language check."
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Profile avatar URL."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Profile creation server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Profile last update server timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "fullName",
+        "email",
+        "nationality",
+        "targetRegion",
+        "primarySector",
+        "experienceYears",
+        "relocationFormCompleted",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VaultDocument": {
+      "title": "VaultDocument",
+      "description": "Applicant uploaded/verified credential metadata stored in the document vault.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "docType": {
+          "type": "string",
+          "enum": [
+            "International Passport",
+            "National ID",
+            "Birth Certificate",
+            "Police Clearance",
+            "Medical Fitness Report",
+            "Trade / Skill Certificate",
+            "CV / Resume",
+            "Employment Reference"
+          ],
+          "maxLength": 64
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Missing", "Uploaded", "Under Review", "Verified", "Action Required"],
+          "maxLength": 32
+        },
+        "referenceNumber": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "issueDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "expiryDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "fileName": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "fileSizeLabel": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "backFileName": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "backFileSizeLabel": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "imageDimensions": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "imageFingerprint": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "officerNote": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "docType", "title", "status", "createdAt", "updatedAt"]
+    },
+    "JobApplication": {
+      "title": "JobApplication",
+      "description": "Submitted overseas job application with real-time stage tracking and 8-step visa milestone checklist.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "jobId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 64
+        },
+        "jobTitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "employer": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "country": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "sector": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "salaryLabel": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "sponsorshipType": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "caseNumber": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "stage": {
+          "type": "string",
+          "enum": [
+            "Submitted",
+            "Document Screening",
+            "Employer Shortlisted",
+            "Job Offer Signed",
+            "Visa & Permit Filing",
+            "Flight Scheduled",
+            "Arrived & Settled"
+          ],
+          "maxLength": 40
+        },
+        "progressPercent": {
+          "type": "number"
+        },
+        "nextActionLabel": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "officerSummary": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "visaSteps": {
+          "type": "array",
+          "description": "Fixed 8-step visa, flight, and arrival settlement milestones."
+        },
+        "activityLog": {
+          "type": "array",
+          "description": "Bounded timestamped log of submission and officer updates."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "jobId",
+        "jobTitle",
+        "employer",
+        "country",
+        "city",
+        "sector",
+        "salaryLabel",
+        "caseNumber",
+        "stage",
+        "progressPercent",
+        "visaSteps",
+        "activityLog",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FeeItem": {
+      "title": "FeeItem",
+      "description": "Itemized fee entry linked to a specific relocation milestone step and application.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "applicationId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "stepNumber": {
+          "type": "number"
+        },
+        "stepLabel": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "feeLabel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Application & Dossier",
+            "Document Attestation",
+            "Medical Examination",
+            "Work Permit / LMIA",
+            "Embassy Visa & Biometrics",
+            "Flight & Relocation",
+            "Settlement & Permit"
+          ],
+          "maxLength": 64
+        },
+        "amount": {
+          "type": "number"
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["USD", "CAD", "EUR", "KES"],
+          "maxLength": 8
+        },
+        "payer": {
+          "type": "string",
+          "enum": ["Applicant", "Employer Covered"],
+          "maxLength": 32
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Pending", "Paid", "Waived"],
+          "maxLength": 24
+        },
+        "paymentReference": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "paidDate": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "applicationId",
+        "stepNumber",
+        "stepLabel",
+        "feeLabel",
+        "category",
+        "amount",
+        "currency",
+        "payer",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FlightBooking": {
+      "title": "FlightBooking",
+      "description": "Relocation flight reservation and transit details linked to an application.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "applicationId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "airline": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "flightNumber": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "originAirport": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "destinationAirport": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "departureDate": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "arrivalDate": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "bookingRef": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Not Scheduled", "Reserved", "Ticket Issued", "Checked In", "Completed"],
+          "maxLength": 32
+        },
+        "baggageAllowance": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "transitCity": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "terminalNotes": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "applicationId",
+        "airline",
+        "flightNumber",
+        "originAirport",
+        "destinationAirport",
+        "departureDate",
+        "arrivalDate",
+        "bookingRef",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "JobListing": {
+      "title": "JobListing",
+      "description": "Admin-managed overseas job listing override, addition, or hidden marker.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 64
+        },
+        "title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "employer": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "region": { "type": "string", "enum": ["Canada", "Europe", "Gulf"], "maxLength": 24 },
+        "country": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "sector": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "salaryMin": { "type": "number" },
+        "salaryMax": { "type": "number" },
+        "currency": { "type": "string", "enum": ["USD", "CAD", "EUR", "KES"], "maxLength": 8 },
+        "salaryLabel": { "type": "string", "maxLength": 64 },
+        "sponsorshipType": { "type": "string", "maxLength": 80 },
+        "processingWindow": { "type": "string", "maxLength": 40 },
+        "minExperienceYears": { "type": "number" },
+        "languageRequirement": { "type": "string", "maxLength": 80 },
+        "housingIncluded": { "type": "boolean" },
+        "flightCovered": { "type": "boolean" },
+        "requiredDocs": { "type": "array" },
+        "dutiesSummary": { "type": "string", "maxLength": 600 },
+        "openingsCount": { "type": "number" },
+        "status": { "type": "string", "enum": ["Active", "Hidden"], "maxLength": 16 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "title",
+        "employer",
+        "region",
+        "country",
+        "city",
+        "sector",
+        "salaryMin",
+        "salaryMax",
+        "currency",
+        "salaryLabel",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "UserProfile" },
+      "description": "Authenticated applicant profile and relocation dossier."
+    },
+    "/users/{uid}/documents/{docId}": {
+      "schema": { "$ref": "VaultDocument" },
+      "description": "Per-user uploaded credential metadata and verification statuses."
+    },
+    "/users/{uid}/applications/{appId}": {
+      "schema": { "$ref": "JobApplication" },
+      "description": "Per-user submitted job applications with 8-step visa progress and status feed."
+    },
+    "/users/{uid}/fees/{feeId}": {
+      "schema": { "$ref": "FeeItem" },
+      "description": "Per-user itemized fees per relocation step with payment logs."
+    },
+    "/users/{uid}/flights/{flightId}": {
+      "schema": { "$ref": "FlightBooking" },
+      "description": "Per-user relocation flight reservations and itinerary details."
+    },
+    "/jobs/{jobId}": {
+      "schema": { "$ref": "JobListing" },
+      "description": "Admin-managed live job catalog additions, edits, and deletions."
+    }
+  }
+}

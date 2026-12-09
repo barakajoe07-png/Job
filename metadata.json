@@ -1,0 +1,6 @@
+{
+  "name": "DiasporaPath",
+  "description": "Overseas job matching, one-click applying, document vault, visa and flight milestone tracking, and itemized fee ledger for African professionals and skilled workers.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
